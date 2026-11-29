@@ -14,9 +14,14 @@ Security fixes land in the latest release only.
 
 zwasm fixes its latest release and nothing older, and each minor of these
 crates is tied to one zwasm minor (the
-[compatibility table](../README.md#version-compatibility)), so an older line
-has no fixed zwasm to move to. A fix zwasm ships in a patch release arrives
-here as a patch release too, and `cargo update` picks it up.
+[compatibility table](https://github.com/zwasm/zwasm-rust-sdk/blob/main/README.md#version-compatibility)),
+so an older line has no fixed zwasm to move to.
+
+- A fix zwasm ships in a patch release arrives here as a patch release, and
+  `cargo update` picks it up.
+- A fix zwasm ships in a minor release arrives here as a new minor, which
+  `cargo update` does not cross: the version requirement in `Cargo.toml` has
+  to move.
 
 ## Reporting a vulnerability
 
@@ -26,8 +31,8 @@ here as a patch release too, and `cargo update` picks it up.
   zwasm, as [its security policy](https://github.com/zwasm/zwasm/blob/main/.github/SECURITY.md)
   describes. That is where it is fixed, and what a guest may and may not do is
   defined by [zwasm's threat model](https://github.com/zwasm/zwasm/blob/main/docs/threat_model.md).
-- **In these crates' own code** (the safe API in `src/`, the FFI declarations,
-  the build script): use
+- **In these crates' own code** (the safe API in `src/`, the build script):
+  use
   [Private Vulnerability Reporting](https://github.com/zwasm/zwasm-rust-sdk/security/advisories/new)
   on this repository.
 - **If you cannot tell which**, report it here.
@@ -42,11 +47,11 @@ create an engine, which zwasm forbids and the types do not prevent
 
 - A zwasm release that carries security fixes is followed by a release of both
   crates that bundles it.
-- The [CHANGELOG](../CHANGELOG.md) lists, under **Security**, the zwasm
-  advisories that release fixes. It lists the ones the C API can reach: core
-  modules on the JIT and the interpreter, the validator, and WASI 0.1.
-  Components, WASI 0.2 and 0.3, and `zwasm compile` have no C API, so nothing
-  here reaches them.
+- The [CHANGELOG](https://github.com/zwasm/zwasm-rust-sdk/blob/main/CHANGELOG.md)
+  lists, under **Security**, the zwasm advisories that release fixes. It lists
+  the ones the C API can reach: core modules on the JIT and the interpreter,
+  the validator, and WASI 0.1. Components, WASI 0.2 and 0.3, and
+  `zwasm compile` have no C API, so nothing here reaches them.
 - A [security advisory](https://github.com/zwasm/zwasm-rust-sdk/security/advisories)
   against `zwasm-sys` is published here with each such release. zwasm files
   its advisories under no package ecosystem, so without one a Rust project has
