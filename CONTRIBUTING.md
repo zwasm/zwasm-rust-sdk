@@ -23,6 +23,10 @@ This project requires **Zig 0.17.1** to build the underlying `zwasm` library: zw
 
    Ensure zig (version 0.17.1) is in your PATH.
 
+3. **Install libclang:**
+
+   `bindgen` loads it to generate the bindings, and the build stops with `Unable to find libclang` without it. See [bindgen's requirements](https://rust-lang.github.io/rust-bindgen/requirements.html); on Debian and Ubuntu it is `apt install libclang-dev`.
+
 ## How to Contribute
 
 - **Bug Reports & Feature Requests:**

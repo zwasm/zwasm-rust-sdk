@@ -119,9 +119,14 @@ impl Instance {
     /// zwasm declines such an instantiation without a reason, as it does a
     /// module the JIT cannot take (zwasm/zwasm#353).
     ///
-    /// Imports of `wasi_snapshot_preview1.*` are resolved by the host installed
-    /// with [`Store::set_wasi`](crate::store::Store::set_wasi), not through this
-    /// argument.
+    /// An import of `wasi_snapshot_preview1.*` takes a slot like any other, and
+    /// an [`Extern`] in its slot is what the guest calls. The host installed
+    /// with [`Store::set_wasi`](crate::store::Store::set_wasi) serves only the
+    /// WASI imports whose slots lie past the end of `imports`. No slot can be
+    /// left empty, so those are the ones after the module's last other import:
+    /// a module that imports only WASI takes `&[]`, and one that imports a
+    /// WASI function before one of the embedder's cannot leave the first to
+    /// the host (#85).
     ///
     /// A trap in the start function is returned as [`Error::Trap`].
     ///

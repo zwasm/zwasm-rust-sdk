@@ -147,9 +147,9 @@ const TRIVIAL: &[u8] = &[
 // every prologue (`src/engine/codegen/arm64/prologue.zig`) — so the same call
 // traps there.
 //
-// `zwasm.h` describes the JIT's unit as "function entry + loop back-edges" with
-// no such split (zwasm/zwasm#466), and zwasm's own trivial-fn fuel test is
-// pinned to the interpreter over it (D-499, which names x86_64).
+// `zwasm.h` states the split where it defines the fuel units (zwasm/zwasm#466),
+// and zwasm's own trivial-fn fuel test is pinned to the interpreter over it
+// (D-499, which names x86_64).
 //
 // Asserted per arch rather than skipped, so that either backend changing its
 // mind breaks this rather than going unnoticed. A loop is polled on both, which

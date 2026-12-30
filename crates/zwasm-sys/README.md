@@ -18,6 +18,7 @@ A recent stable Rust compiler is recommended. (Rust 2021 edition)
 ## Build and Link Requirements
 
 - Requires [Zig](https://ziglang.org/) 0.17.1 to be installed and available in your PATH (used to build the zwasm C library). zwasm pins one Zig version.
+- Requires libclang, which `bindgen` loads at build time to generate the bindings ([how to install it](https://rust-lang.github.io/rust-bindgen/requirements.html)). Without it the build script stops with `Unable to find libclang`.
 - The zwasm C API is built automatically from the submodule during the build; no manual installation is needed.
 - The library is linked **statically**, so nothing has to be installed on the machine that runs your binary.
 - Supported platforms: **Unix-like systems (Linux, macOS)** only. Windows is not supported.
