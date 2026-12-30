@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Changed
+- Updated the bundled zwasm C API to 2.12.2, a security release. No declaration in the headers changed, and neither did the Zig version
+- The JIT declines two more kinds of module: one with a function that throws a tag of more than 16 parameters; and on arm64, one with a function whose `i32` or `f32` parameter arrives on the stack more than 16 KiB above the frame. `EngineKind::Jit` fails on such a module, and `EngineKind::Auto` runs it on the interpreter, where a throw of such a tag traps `TrapKind::Unreachable`. On arm64, a module that imports another instance's function with 518 or more `i32` parameters fails to instantiate with `Auto` as with `Jit`
+### Fixed
+- A collection frees its temporary buffers when it returns. Before, a GC guest could hold about twice the host memory its live heap needed
+### Security
+- Three advisories are fixed. On the interpreter, a garbage collection took an even integer a guest held for a reference, so a guest could change a field or a reference inside a GC object, or stop the host process (GHSA-r97j-q8fv-gg5r, high). On the x86_64 JIT, a call that passes a `v128` on the stack could write it over a slot of the caller's frame, so bits the guest chose were used as an address or a reference (GHSA-592x-9xmj-r4cg, high). On the JIT, `array.new` and `array.fill` on an array of `f32` or `f64` filled the elements from a general register, which on x86_64 could hold a host address (GHSA-3vrq-86vg-4f72). The first is in the interpreter and the other two in the JIT, so on 0.8.1 no one `EngineKind` avoids all three
+- Four ways a guest could stop the host process are fixed and carry no advisory; zwasm's CHANGELOG has each. A GC allocation that reached the heap's 4 GiB cap. A collection over a chain of about 90,000 GC objects, on either engine. On the JIT, compiling a `throw` of a tag with more than 16 parameters. On arm64, instantiating either of the two shapes named under Changed
+
 ## [0.8.1] - 2026-11-21
 ### Changed
 - Updated the bundled zwasm C API to 2.12.1, a security release. The headers and the Zig version did not change
