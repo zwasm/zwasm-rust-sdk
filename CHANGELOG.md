@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.8.2] - 2026-12-30
 ### Changed
 - Updated the bundled zwasm C API to 2.12.2, a security release. No declaration in the headers changed, and neither did the Zig version
 - The JIT declines two more kinds of module: one with a function that throws a tag of more than 16 parameters; and on arm64, one with a function whose `i32` or `f32` parameter arrives on the stack more than 16 KiB above the frame. `EngineKind::Jit` fails on such a module, and `EngineKind::Auto` runs it on the interpreter, where a throw of such a tag traps `TrapKind::Unreachable`. On arm64, a module that imports another instance's function with 518 or more `i32` parameters fails to instantiate with `Auto` as with `Jit`
