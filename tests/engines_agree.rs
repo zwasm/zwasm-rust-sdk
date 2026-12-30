@@ -2,10 +2,10 @@
 //!
 //! Each module here is a shape a zwasm security release was made for. zwasm
 //! tests the shapes around them; what these check is that the zwasm bundled
-//! here has the fix. The modules from 2.12.2 are zwasm's own fixtures, and the
-//! path beside each is where its text is, under zwasm's `test/`.
+//! here has the fix. A module with a path beside it is zwasm's own fixture, and
+//! the path is where its text is, under zwasm's `test/`.
 
-use zwasm_sdk::{Engine, EngineKind, Instance, Module, Store, Val};
+use zwasm_sdk::{Engine, EngineKind, Extern, Instance, Module, Store, TrapKind, Val};
 
 // (module
 //   (func (export "else_arm") (param i32) (result i32)
@@ -145,24 +145,108 @@ const V128_STACK_ARG: &[u8] = &[
     0x61, 0x63, 0x63,
 ];
 
+// (module
+//   (type $s (struct (field i32)))
+//   (table $t 100 (ref null $s))
+//   (func $fill (local $i i32)
+//     (loop $l
+//       (table.set $t (local.get $i) (struct.new $s (i32.const 1)))
+//       (br_if $l (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1)))
+//                           (i32.const 100)))))
+//   (func $churn (local $i i32)
+//     (loop $l
+//       (drop (struct.new $s (i32.const 9)))
+//       (br_if $l (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1)))
+//                           (i32.const 200000)))))
+//   (func (export "main") (result i32) (local $i i32) (local $sum i32)
+//     (call $fill)
+//     (call $churn)
+//     (loop $l
+//       (local.set $sum (i32.add (local.get $sum)
+//                                (struct.get $s 0 (table.get $t (local.get $i)))))
+//       (br_if $l (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1)))
+//                           (i32.const 100))))
+//     (local.get $sum)))
+const GC_TABLE_HELD: &[u8] = &[
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x0c, 0x03, 0x5f, 0x01, 0x7f, 0x00, 0x60,
+    0x00, 0x00, 0x60, 0x00, 0x01, 0x7f, 0x03, 0x04, 0x03, 0x01, 0x01, 0x02, 0x04, 0x05, 0x01, 0x63,
+    0x00, 0x00, 0x64, 0x07, 0x08, 0x01, 0x04, 0x6d, 0x61, 0x69, 0x6e, 0x00, 0x02, 0x0a, 0x63, 0x03,
+    0x1d, 0x01, 0x01, 0x7f, 0x03, 0x40, 0x20, 0x00, 0x41, 0x01, 0xfb, 0x00, 0x00, 0x26, 0x00, 0x20,
+    0x00, 0x41, 0x01, 0x6a, 0x22, 0x00, 0x41, 0xe4, 0x00, 0x49, 0x0d, 0x00, 0x0b, 0x0b, 0x1b, 0x01,
+    0x01, 0x7f, 0x03, 0x40, 0x41, 0x09, 0xfb, 0x00, 0x00, 0x1a, 0x20, 0x00, 0x41, 0x01, 0x6a, 0x22,
+    0x00, 0x41, 0xc0, 0x9a, 0x0c, 0x49, 0x0d, 0x00, 0x0b, 0x0b, 0x27, 0x01, 0x02, 0x7f, 0x10, 0x00,
+    0x10, 0x01, 0x03, 0x40, 0x20, 0x01, 0x20, 0x00, 0x25, 0x00, 0xfb, 0x02, 0x00, 0x00, 0x6a, 0x21,
+    0x01, 0x20, 0x00, 0x41, 0x01, 0x6a, 0x22, 0x00, 0x41, 0xe4, 0x00, 0x49, 0x0d, 0x00, 0x0b, 0x20,
+    0x01, 0x0b,
+];
+
+// (module
+//   (func $rec (export "rec") (param i32) (result i32)
+//     (i32.add (call $rec (local.get 0)) (i32.const 1))))
+const RECURSES: &[u8] = &[
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x06, 0x01, 0x60, 0x01, 0x7f, 0x01, 0x7f,
+    0x03, 0x02, 0x01, 0x00, 0x07, 0x07, 0x01, 0x03, 0x72, 0x65, 0x63, 0x00, 0x00, 0x0a, 0x0b, 0x01,
+    0x09, 0x00, 0x20, 0x00, 0x10, 0x00, 0x41, 0x01, 0x6a, 0x0b,
+];
+
+// (module
+//   (import "a" "rec" (func $rec (param i32) (result i32)))
+//   (func (export "go") (result i32) (call $rec (i32.const 0))))
+const CALLS_THE_IMPORT: &[u8] = &[
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x0a, 0x02, 0x60, 0x01, 0x7f, 0x01, 0x7f,
+    0x60, 0x00, 0x01, 0x7f, 0x02, 0x09, 0x01, 0x01, 0x61, 0x03, 0x72, 0x65, 0x63, 0x00, 0x00, 0x03,
+    0x02, 0x01, 0x01, 0x07, 0x06, 0x01, 0x02, 0x67, 0x6f, 0x00, 0x01, 0x0a, 0x08, 0x01, 0x06, 0x00,
+    0x41, 0x00, 0x10, 0x00, 0x0b,
+];
+
+// (module (memory 1)
+//   (func (export "f") (result i32) (i32.load 1 (i32.const 0))))
+//
+// The `1` is a memory index, and the module has one memory.
+const MEMORY_INDEX_1: &[u8] = &[
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7f, 0x03,
+    0x02, 0x01, 0x00, 0x05, 0x03, 0x01, 0x00, 0x01, 0x07, 0x05, 0x01, 0x01, 0x66, 0x00, 0x00, 0x0a,
+    0x0a, 0x01, 0x08, 0x00, 0x41, 0x00, 0x28, 0x42, 0x01, 0x00, 0x0b,
+];
+
+// `runners/fixtures/invalid_module/accessor_typeidx.wasm`, which has no text
+// beside it. `f` makes a struct of one field and reads field 1 of it through
+// `struct.get` of a two-field struct type.
+const ACCESSOR_TYPEIDX: &[u8] = &[
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x0f, 0x03, 0x5f, 0x02, 0x7f, 0x00, 0x7f,
+    0x00, 0x5f, 0x01, 0x7f, 0x00, 0x60, 0x00, 0x01, 0x7f, 0x03, 0x02, 0x01, 0x02, 0x07, 0x05, 0x01,
+    0x01, 0x66, 0x00, 0x00, 0x0a, 0x0d, 0x01, 0x0b, 0x00, 0x41, 0x07, 0xfb, 0x00, 0x01, 0xfb, 0x02,
+    0x00, 0x01, 0x0b, 0x00, 0x0e, 0x04, 0x6e, 0x61, 0x6d, 0x65, 0x04, 0x07, 0x02, 0x00, 0x01, 0x61,
+    0x01, 0x01, 0x62,
+];
+
 /// `Instance::new`, then each engine forced.
 const KINDS: [Option<EngineKind>; 3] = [None, Some(EngineKind::Jit), Some(EngineKind::Interp)];
 
-/// Calls `export(args)` on an instance from `Instance::new` (`None`) or on one
-/// forced onto `kind`, having checked that a forced kind is what ran, and
-/// returns its one result.
+/// An instance of `wasm` from `Instance::new` (`None`) or one forced onto
+/// `kind`, having checked that a forced kind is what ran.
+fn instantiate(
+    store: &mut Store,
+    wasm: &[u8],
+    imports: &[Extern],
+    kind: Option<EngineKind>,
+) -> Instance {
+    let module = Module::new(store, wasm).unwrap();
+    match kind {
+        Some(kind) => {
+            let instance = Instance::new_with_engine(store, &module, imports, kind).unwrap();
+            assert_eq!(instance.engine(store), kind);
+            instance
+        }
+        None => Instance::new(store, &module, imports).unwrap(),
+    }
+}
+
+/// Calls `export(args)` on an instance of `wasm` and returns its one result.
 fn call(wasm: &[u8], kind: Option<EngineKind>, export: &str, args: &[Val]) -> Val {
     let engine = Engine::new().unwrap();
     let mut store = Store::new(&engine).unwrap();
-    let module = Module::new(&mut store, wasm).unwrap();
-    let instance = match kind {
-        Some(kind) => {
-            let instance = Instance::new_with_engine(&mut store, &module, &[], kind).unwrap();
-            assert_eq!(instance.engine(&store), kind);
-            instance
-        }
-        None => Instance::new(&mut store, &module, &[]).unwrap(),
-    };
+    let instance = instantiate(&mut store, wasm, &[], kind);
     let func = instance.get_func(&mut store, export).unwrap();
     let mut results = [Val::I32(0)];
     func.call(&mut store, args, &mut results).unwrap();
@@ -210,4 +294,53 @@ fn a_v128_passed_on_the_stack_leaves_the_callers_frame_alone() {
         let got = call(V128_STACK_ARG, kind, "test", &[]);
         assert_eq!(got, Val::I32(1), "on {kind:?}");
     }
+}
+
+// zwasm 2.13.0, GHSA-j755-vpfv-cm4v. Only the table holds the hundred structs
+// whose field is 1. On 2.12.2 a collection during `$churn` freed them on both
+// engines, `$churn` reused them for structs whose field is 9, and the sum
+// came out above 800.
+#[test]
+fn a_collection_keeps_the_objects_only_a_table_holds() {
+    for kind in KINDS {
+        let got = call(GC_TABLE_HELD, kind, "main", &[]);
+        assert_eq!(got, Val::I32(100), "on {kind:?}");
+    }
+}
+
+// zwasm 2.13.0, GHSA-4gwq-26wx-5jh2. `go` calls `rec` through an import from
+// another instance, and `rec` never returns. On 2.12.2 the JIT ran `rec` under
+// a stack limit that was not the calling thread's, and the process ended on a
+// fatal signal.
+#[test]
+fn recursion_past_an_import_from_another_instance_traps() {
+    for kind in KINDS {
+        let engine = Engine::new().unwrap();
+        let mut store = Store::new(&engine).unwrap();
+        let callee = instantiate(&mut store, RECURSES, &[], kind);
+        let rec = callee.get_func(&mut store, "rec").unwrap();
+        let caller = instantiate(&mut store, CALLS_THE_IMPORT, &[rec.into()], kind);
+        let go = caller.get_func(&mut store, "go").unwrap();
+        let err = go.call(&mut store, &[], &mut [Val::I32(0)]).unwrap_err();
+        let got = err.trap_kind();
+        assert_eq!(got, Some(TrapKind::StackOverflow), "on {kind:?}");
+    }
+}
+
+// zwasm 2.13.0, GHSA-m6q9-28r2-5m2j. 2.12.2 accepted the module, and
+// compiling it on the JIT aborted the process.
+#[test]
+fn a_memory_access_that_names_no_memory_is_refused() {
+    let engine = Engine::new().unwrap();
+    let mut store = Store::new(&engine).unwrap();
+    assert!(Module::new(&mut store, MEMORY_INDEX_1).is_err());
+}
+
+// zwasm 2.13.0, GHSA-w8xm-g6x6-39jc. 2.12.2 accepted the module and read the
+// one-field struct with the two-field type's layout.
+#[test]
+fn a_struct_accessor_on_another_struct_type_is_refused() {
+    let engine = Engine::new().unwrap();
+    let mut store = Store::new(&engine).unwrap();
+    assert!(Module::new(&mut store, ACCESSOR_TYPEIDX).is_err());
 }
