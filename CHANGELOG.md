@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Changed
+- Updated the bundled zwasm C API to 2.13.0, a security release. The headers and the Zig version did not change
+- Validation refuses more modules, and `Module::new` returns the error: one with a supertype chain deeper than 63, one with a type that names a later rec group, and one whose unreachable code after `ref.cast`, `ref.as_non_null`, `br_on_null` or `br_on_non_null` is not typed as the specification requires
+- The JIT declines a `throw` or a `catch` of a tag with a `v128` parameter. `EngineKind::Jit` fails on such a module, and `EngineKind::Auto` falls back to the interpreter, which does not run SIMD instructions
+### Fixed
+- On musl, a call from a thread other than the main one no longer traps `call stack exhausted` on every call (zwasm/zwasm#533). On every platform the interpreter's stack limit is now the calling thread's; it was cached from the first thread that called (zwasm/zwasm#695)
+- The JIT compiles a function whose `v128` value spills at a call argument, a call result, a return, `global.get` or `global.set`. Before, such a module ran on no engine (zwasm/zwasm#850)
+- Two equal GC types are taken as equal however deeply their references nest, at validation and in `ref.test` and `ref.cast` (zwasm/zwasm#856)
+### Security
+- Nine advisories that reach this crate are fixed, five of them rated high. On the JIT, a call into a function imported from another instance ran under a stack limit that was not the calling thread's, so deep recursion could write outside the stack (GHSA-4gwq-26wx-5jh2). A collection freed GC objects that only a table, an element segment or a caught exception held, and on the JIT a global as well, so a later read returned another object's value (GHSA-j755-vpfv-cm4v). The validator accepted a struct or array accessor on a reference of another type (GHSA-w8xm-g6x6-39jc). On the interpreter, a call into another instance that ended in an error left the callee's values on the operand stack (GHSA-cmp3-6xgr-jvrj). On musl, a process with many mappings lost the main thread's stack bounds, so a collection freed objects a JIT frame still held (GHSA-4vfq-8p28-37j8). The other four are a memory index that names no memory (GHSA-m6q9-28r2-5m2j), a 64-bit memory access whose address plus static offset passes 2^64 (GHSA-8hj8-w3v5-vfgx), a `v128` in an exception payload on the JIT (GHSA-fxm2-wjmf-rvcg) and a loop of tail calls on the interpreter (GHSA-wm3c-h2wh-69gw). They are in the validator, the collector and both engines, so on 0.8.2 no one `EngineKind` avoids them all
+- zwasm 2.13.0 has two more advisories that do not reach this crate: one in components, which it does not wrap (GHSA-vjh7-pvr4-hq2x), and one on Windows, which it does not build for (GHSA-3w6v-vrm5-5hvf)
+- Four more fixes carry no advisory; zwasm's CHANGELOG has each. Instantiation could take time exponential in how deeply a module's GC types nest, past a fuel limit. On the interpreter, an exception thrown by another instance's function could be taken by the wrong handler. On the JIT, an instance whose instantiation failed after its start function ran was freed while another instance could still call it. On musl, a collection that started near the JIT's stack limit ended the process
+
 ## [0.8.2] - 2026-12-30
 ### Changed
 - Updated the bundled zwasm C API to 2.12.2, a security release. No declaration in the headers changed, and neither did the Zig version
