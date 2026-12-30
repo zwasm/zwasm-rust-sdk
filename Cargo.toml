@@ -7,13 +7,13 @@ license = "MIT"
 name = "zwasm-sdk"
 readme = "README.md"
 repository = "https://github.com/zwasm/zwasm-rust-sdk"
-version = "0.8.1"
+version = "0.8.2"
 # Not shipped: a build run inside the unpacked crate would otherwise take this
 # repository's resolver settings.
 exclude = [".cargo/"]
 
 [dependencies]
-zwasm-sys = { path = "crates/zwasm-sys", version = "0.8.1" }
+zwasm-sys = { path = "crates/zwasm-sys", version = "0.8.2" }
 thiserror = "2.0.18"
 
 [workspace]
