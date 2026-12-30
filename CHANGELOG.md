@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.9.0] - 2026-12-30
 ### Changed
 - Updated the bundled zwasm C API to 2.13.0, a security release. The headers and the Zig version did not change
 - Validation refuses more modules, and `Module::new` returns the error: one with a supertype chain deeper than 63, one with a type that names a later rec group, and one whose unreachable code after `ref.cast`, `ref.as_non_null`, `br_on_null` or `br_on_non_null` is not typed as the specification requires
