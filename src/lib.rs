@@ -22,6 +22,7 @@
 //! | [`Memory`], [`Global`], [`Table`] | `wasm_memory_t`, ... | Runtime entities |
 //! | [`Extern`] | `wasm_extern_t` | Any of the four above, as an import |
 //! | [`WasiConfig`] | `zwasm_wasi_config_t` | WASI 0.1 host setup |
+//! | [`InterruptHandle`] | — | Interrupts a store's instances from another thread; `Send + Sync` |
 //!
 //! The store frees everything on drop — children before parents, then the C store,
 //! then its reference to the engine. zwasm resolves every deallocation through
@@ -179,7 +180,7 @@ pub use crate::global::Global;
 pub use crate::instance::{EngineKind, Instance};
 pub use crate::memory::Memory;
 pub use crate::module::{ExternKind, ImportType, Module};
-pub use crate::store::Store;
+pub use crate::store::{InterruptHandle, Store};
 pub use crate::table::Table;
 pub use crate::val::{Val, ValType};
 pub use crate::wasi::WasiConfig;

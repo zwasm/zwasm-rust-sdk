@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+### Added
+- `Store::interrupt_handle` returns an `InterruptHandle`, which is `Send`, `Sync` and `Clone`. `InterruptHandle::interrupt`, from any thread, ends a guest running in any of the store's instances with `TrapKind::Interrupted` at its next poll, a WASI `poll_oneoff` clock wait included (#23). One handle covers every `Instance` of the store, because a guest looping in a function imported from another instance is stopped only through that instance. The interrupt stays raised until `Store::clear_interrupt`. These wrap `zwasm_instance_interrupt` and `zwasm_instance_clear_interrupt`
+
 ## [0.9.0] - 2026-12-30
 ### Changed
 - Updated the bundled zwasm C API to 2.13.0, a security release. The headers and the Zig version did not change
