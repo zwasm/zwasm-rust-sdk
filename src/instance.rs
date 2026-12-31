@@ -206,7 +206,7 @@ impl Instance {
             ptr,
             &format!("failed to create instance on the {engine:?} engine"),
         )?;
-        store.instances.push(ptr);
+        store.register(ptr);
 
         Ok(Instance {
             ptr,

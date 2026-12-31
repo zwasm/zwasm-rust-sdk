@@ -47,7 +47,9 @@ pub enum TrapKind {
     UnalignedAtomic,
     /// `ZWASM_TRAP_EXPECTED_SHARED_MEMORY`. wasmtime calls this `AtomicWaitNonSharedMemory`.
     ExpectedSharedMemory,
-    /// `ZWASM_TRAP_INTERRUPTED`. wasmtime calls this `Interrupt`.
+    /// `ZWASM_TRAP_INTERRUPTED`. wasmtime calls this `Interrupt`. What
+    /// [`InterruptHandle::interrupt`](crate::store::InterruptHandle::interrupt)
+    /// ends a guest with.
     Interrupted,
     /// `ZWASM_TRAP_OUT_OF_FUEL`. wasmtime calls this `OutOfFuel`.
     OutOfFuel,
